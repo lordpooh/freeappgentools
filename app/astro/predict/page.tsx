@@ -53,11 +53,9 @@ const TONE_CLS: Record<Tone, string> = {
   กลาง: "",
 };
 
-const toneLabel = (t: Tone) => (t === "ร้าย" ? "ระวัง" : t);
-
 function ToneBadge({ tone }: { tone?: Tone }) {
   if (!tone || tone === "กลาง") return null;
-  return <span className={`ml-2 rounded px-1.5 py-0.5 text-xs font-semibold ${TONE_CLS[tone]}`}>{toneLabel(tone)}</span>;
+  return <span className={`ml-2 rounded px-1.5 py-0.5 text-xs font-semibold ${TONE_CLS[tone]}`}>{tone}</span>;
 }
 
 
@@ -149,9 +147,9 @@ function DailyLifeChart({ forecast }: { forecast: Section[] }) {
 // การ์ดคำทำนาย: ถ้อยคำปรับตามภพ แสดงเฉพาะหมวดที่มีข้อมูล
 // -------------------------------------------------------------
 const GROUPS: { key: keyof Bucket; label: string; cls: string; dot: string }[] = [
-  { key: "good", label: "ดี", cls: "text-emerald-700 dark:text-emerald-300", dot: "bg-emerald-500" },
+  { key: "good", label: "ผลดี", cls: "text-emerald-700 dark:text-emerald-300", dot: "bg-emerald-500" },
   { key: "mixed", label: "ปนกัน", cls: "text-amber-700 dark:text-amber-300", dot: "bg-amber-500" },
-  { key: "bad", label: "ระวัง", cls: "text-red-700 dark:text-red-300", dot: "bg-red-500" },
+  { key: "bad", label: "ผลร้าย", cls: "text-red-700 dark:text-red-300", dot: "bg-red-500" },
   { key: "suit", label: "เหมาะกับ", cls: "text-blue-700 dark:text-blue-300", dot: "bg-blue-500" },
   { key: "avoid", label: "ควรเลี่ยง", cls: "text-neutral-600 dark:text-neutral-400", dot: "bg-neutral-400" },
 ];
@@ -164,6 +162,25 @@ function Chevron() {
     </span>
   );
 }
+
+function LineGroup({ label, cls, dot, lines }: { label: string; cls: string; dot: string; lines?: string[] }) {
+  if (!lines?.length) return null;
+  return (
+    <div>
+      <div className={`mb-1 flex items-center gap-1.5 text-sm font-bold ${cls}`}>
+        <span className={`inline-block h-2 w-2 rounded-full ${dot}`} />
+        {label}
+      </div>
+      <ul className="space-y-1 pl-3.5 text-sm leading-relaxed text-neutral-800 dark:text-neutral-200">
+        {lines.map((l, i) => (
+          <li key={i} className="list-disc">{l}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+const FRIEND_GROUP = { label: "คู่มิตร", cls: "text-violet-700 dark:text-violet-300", dot: "bg-violet-500" };
 
 function ItemCardView({ item, defaultOpen = false }: { item: Item; defaultOpen?: boolean }) {
   const b = bucketize(item);
@@ -188,31 +205,9 @@ function ItemCardView({ item, defaultOpen = false }: { item: Item; defaultOpen?:
       {(rows.length > 0 || b.notes.length > 0 || !!item.friends?.length) && (
         <div className="mt-3 flex flex-col gap-3 border-t border-neutral-100 pt-3 dark:border-neutral-800">
           {rows.map((g) => (
-            <div key={g.key}>
-              <div className={`mb-1 flex items-center gap-1.5 text-sm font-bold ${g.cls}`}>
-                <span className={`inline-block h-2 w-2 rounded-full ${g.dot}`} />
-                {g.label}
-              </div>
-              <ul className="space-y-1 pl-3.5 text-sm leading-relaxed text-neutral-800 dark:text-neutral-200">
-                {(b[g.key] as string[]).map((l, i) => (
-                  <li key={i} className="list-disc">{l}</li>
-                ))}
-              </ul>
-            </div>
+            <LineGroup key={g.key} label={g.label} cls={g.cls} dot={g.dot} lines={b[g.key] as string[]} />
           ))}
-          {!!item.friends?.length && (
-            <div>
-              <div className="mb-1 flex items-center gap-1.5 text-sm font-bold text-violet-700 dark:text-violet-300">
-                <span className="inline-block h-2 w-2 rounded-full bg-violet-500" />
-                คู่มิตร
-              </div>
-              <ul className="space-y-1 pl-3.5 text-sm leading-relaxed text-neutral-800 dark:text-neutral-200">
-                {item.friends.map((l, i) => (
-                  <li key={i} className="list-disc">{l}</li>
-                ))}
-              </ul>
-            </div>
-          )}
+          <LineGroup {...FRIEND_GROUP} lines={item.friends} />
           {b.notes.length > 0 && (
             <ul className="space-y-1 pl-3.5 text-xs leading-relaxed text-neutral-500">
               {b.notes.map((l, i) => (
@@ -241,27 +236,17 @@ function DetailCardView({ item }: { item: Item }) {
         </div>
         <Chevron />
       </summary>
-      {[
-        { label: "ผลดี", lines: item.good, cls: "text-emerald-700 dark:text-emerald-300" },
-        { label: "ผลร้าย", lines: item.bad, cls: "text-red-700 dark:text-red-300" },
-      ].map(
-        (g) =>
-          !!g.lines?.length && (
-            <div key={g.label} className="mt-2.5 border-t border-neutral-100 pt-2.5 dark:border-neutral-800">
-              <div className={`mb-1 text-sm font-bold ${g.cls}`}>{g.label}</div>
-              <ul className="space-y-1 pl-3.5 text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
-                {g.lines.map((l, i) => (
-                  <li key={i} className="list-disc">{l}</li>
-                ))}
-              </ul>
-            </div>
-          )
+      {(!!item.good?.length || !!item.bad?.length) && (
+        <div className="mt-3 flex flex-col gap-3 border-t border-neutral-100 pt-3 dark:border-neutral-800">
+          <LineGroup label={GROUPS[0].label} cls={GROUPS[0].cls} dot={GROUPS[0].dot} lines={item.good} />
+          <LineGroup label={GROUPS[2].label} cls={GROUPS[2].cls} dot={GROUPS[2].dot} lines={item.bad} />
+        </div>
       )}
       {item.sub && item.sub.length > 0 && (
         <div className="mt-2.5 border-t border-neutral-100 pt-2.5 dark:border-neutral-800">
           <ul className="space-y-1.5 pl-3.5 text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
             {item.sub.map((t, idx) => (
-              <li key={idx} className="list-disc">{plainLine(t).text.replace("[ร้าย]", "[ระวัง]")}</li>
+              <li key={idx} className="list-disc">{plainLine(t).text}</li>
             ))}
           </ul>
         </div>
