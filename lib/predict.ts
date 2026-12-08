@@ -949,7 +949,24 @@ export function buildForecast(natal: ChartResult, days: DayPos[], hasTime: boole
     if (x <= -10800) x += 21600;
     return x;
   };
-  const retroAt = (i: number, c: string) => diff(days[i].arc[c], days[i + 1].arc[c]) < 0;
+  const directionsOf = (c: string) => {
+    const n = days.length;
+    let prev = false;
+    // ดูทิศจากช่วง ±3 วัน ถ้าไม่ขยับให้ใช้ทิศเดิม
+    const raw = days.map((_, i) => {
+      const d = diff(days[Math.max(0, i - 3)].arc[c], days[Math.min(n - 1, i + 3)].arc[c]);
+      if (d !== 0) prev = d < 0;
+      return prev;
+    });
+    // เปลี่ยนทิศเมื่อทิศใหม่คงที่อย่างน้อย 5 วัน
+    let state = raw[0];
+    return raw.map((v, i) => {
+      if (v !== state && i + 5 <= n && raw.slice(i, i + 5).every((x) => x === v)) state = v;
+      return state;
+    });
+  };
+  const dirCache: Record<string, boolean[]> = {};
+  const retroAt = (i: number, c: string) => (dirCache[c] ??= directionsOf(c))[i];
 
   // ---------- แนวโน้มรายเดือน (ใช้ดาวจรช้า ณ กลางเดือนของแต่ละเดือน) ----------
   const groups = new Map<string, number[]>();
@@ -967,7 +984,7 @@ export function buildForecast(natal: ChartResult, days: DayPos[], hasTime: boole
     const g = k.filter((h) => h.tone === "ดี");
     const b = k.filter((h) => h.tone === "ร้าย");
     const score = g.length - b.length;
-    const tone: Tone = score >= 2 ? "ดี" : score <= -2 ? "ร้าย" : "ผสม";
+    const tone: Tone = score > 0 ? "ดี" : score < 0 ? "ร้าย" : "ผสม";
     const [y, m] = key.split("-").map(Number);
     const sub: string[] = [`คำนวณจากตำแหน่งดาวจรช้าและอังคาร ณ ${thaiDay(d.date)} · มุมให้คุณ ${g.length} จุด · มุมให้โทษ ${b.length} จุด`];
     if (hasTime) {
@@ -1071,8 +1088,22 @@ export function buildForecast(natal: ChartResult, days: DayPos[], hasTime: boole
   }
 
   events.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
-  monthItems.forEach((mi, i) => {
+    monthItems.forEach((mi, i) => {
     const evs = events.filter((e) => e.date.slice(0, 7) === monthKeys[i]);
+    const count = (t: Tone) => evs.filter((e) => e.item.tone === t).length;
+    const good = count("ดี");
+    const mixed = count("ผสม");
+    const warn = count("ร้าย");
+
+    // ถ้าไม่มีการ์ดที่ให้ผล ใช้ค่าจากมุมดาวเดิม
+    if (good + mixed + warn > 0) {
+      mi.tone = good > warn ? "ดี" : warn > good ? "ร้าย" : "ผสม";
+      mi.text =
+        mi.tone === "ดี" ? "แรงหนุนมากกว่าแรงกดดัน"
+        : mi.tone === "ร้าย" ? "แรงกดดันมากกว่าแรงหนุน ควรระมัดระวัง"
+        : "ผสมผสาน มีทั้งโอกาสและอุปสรรค";
+      mi.sub = [`สรุปจากเหตุการณ์ในเดือน: ดี ${good} · ผสม ${mixed} · ระวัง ${warn}`, ...(mi.sub ?? [])];
+    }
     if (evs.length) mi.sub = [...(mi.sub ?? []), `เหตุการณ์ในเดือนนี้ (${evs.length}):`, ...evs.map((e) => `• ${e.item.head}`)];
   });
 

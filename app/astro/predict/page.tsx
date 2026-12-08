@@ -53,9 +53,11 @@ const TONE_CLS: Record<Tone, string> = {
   กลาง: "",
 };
 
+const toneLabel = (t: Tone) => (t === "ร้าย" ? "ระวัง" : t);
+
 function ToneBadge({ tone }: { tone?: Tone }) {
   if (!tone || tone === "กลาง") return null;
-  return <span className={`ml-2 rounded px-1.5 py-0.5 text-xs font-semibold ${TONE_CLS[tone]}`}>{tone}</span>;
+  return <span className={`ml-2 rounded px-1.5 py-0.5 text-xs font-semibold ${TONE_CLS[tone]}`}>{toneLabel(tone)}</span>;
 }
 
 
@@ -230,7 +232,7 @@ function DetailCardView({ item }: { item: Item }) {
         <div className="mt-2.5 border-t border-neutral-100 pt-2.5 dark:border-neutral-800">
           <ul className="space-y-1.5 pl-3.5 text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
             {item.sub.map((t, idx) => (
-              <li key={idx} className="list-disc">{plainLine(t).text}</li>
+              <li key={idx} className="list-disc">{plainLine(t).text.replace("[ร้าย]", "[ระวัง]")}</li>
             ))}
           </ul>
         </div>
@@ -377,18 +379,18 @@ export default async function PredictPage({ searchParams }: Props) {
     : [];
   const exportSections: ExportSection[] = reading
     ? [
-        { title: "สรุปภาพรวมอื่น ๆ", items: summaryItems.slice(3).map((it) => ({ head: it.head, text: it.text && plainHeader(it.text), tone: it.tone, lines: (it.sub ?? []).map((t) => plainLine(t).text) })) },
-        ...forecast.map((sec) => ({
-          title: sec.title,
-          note: sec.note,
-          items: sec.items.map((it) => ({ head: it.head, text: it.text && plainHeader(it.text), tone: it.tone, lines: toLines(it).length ? toLines(it) : (it.sub ?? []).map((t) => plainLine(t).text) })),
-        })),
-        ...reading.sections.map((sec) => ({
-          title: sec.title,
-          note: sec.note,
-          items: sec.items.map((it) => ({ head: it.head, text: it.text && plainHeader(it.text), tone: it.tone, lines: (it.sub ?? []).map((t) => plainLine(t).text) })),
-        })),
-      ]
+      { title: "สรุปภาพรวมอื่น ๆ", items: summaryItems.slice(3).map((it) => ({ head: it.head, text: it.text && plainHeader(it.text), tone: it.tone, lines: (it.sub ?? []).map((t) => plainLine(t).text) })) },
+      ...forecast.map((sec) => ({
+        title: sec.title,
+        note: sec.note,
+        items: sec.items.map((it) => ({ head: it.head, text: it.text && plainHeader(it.text), tone: it.tone, lines: toLines(it).length ? toLines(it) : (it.sub ?? []).map((t) => plainLine(t).text) })),
+      })),
+      ...reading.sections.map((sec) => ({
+        title: sec.title,
+        note: sec.note,
+        items: sec.items.map((it) => ({ head: it.head, text: it.text && plainHeader(it.text), tone: it.tone, lines: (it.sub ?? []).map((t) => plainLine(t).text) })),
+      })),
+    ]
     : [];
 
   return (
@@ -524,7 +526,10 @@ export default async function PredictPage({ searchParams }: Props) {
                       className="group/month rounded-xl border border-neutral-200 bg-white p-3.5 shadow-sm dark:border-neutral-800 dark:bg-neutral-900"
                     >
                       <summary className="flex w-full cursor-pointer items-center justify-between text-base font-bold text-neutral-800 list-none dark:text-neutral-200">
-                        <span>📅 {mGroup.monthName}</span>
+                        <span>
+                          📅 {mGroup.monthName}
+                          <ToneBadge tone={mGroup.items.find((it) => it.head && !it.head.includes("·"))?.tone} />
+                        </span>
                         <span className="ml-2 text-lg text-neutral-400 select-none">
                           <span className="inline group-open/month:hidden">▼</span>
                           <span className="hidden group-open/month:inline">▲</span>

@@ -98,7 +98,7 @@ function buildReportHtml({ title, subtitle, cards, sections, graph }: Props) {
   const tag = (t?: string) => {
     if (!t || t === "กลาง") return "";
     const c = TONE_COLOR[t] ?? TONE_COLOR["กลาง"];
-    return `<span class="tag" style="background:${c.bg};color:${c.fg}">${esc(t)}</span>`;
+    return `<span class="tag" style="background:${c.bg};color:${c.fg}">${esc(t === "ร้าย" ? "ระวัง" : t)}</span>`;
   };
   const cardHtml = cards
     .map(
@@ -135,7 +135,7 @@ const WRAP: React.CSSProperties = { width: 720, padding: 24, background: "#fffaf
 function ToneTag({ tone }: { tone?: string }) {
   if (!tone || tone === "กลาง") return null;
   const tc = TONE_COLOR[tone] ?? TONE_COLOR["กลาง"];
-  return <span style={{ background: tc.bg, color: tc.fg, borderRadius: 6, padding: "1px 10px", fontWeight: 700, fontSize: 14, marginLeft: 8 }}>{tone}</span>;
+  return <span style={{ background: tc.bg, color: tc.fg, borderRadius: 6, padding: "1px 10px", fontWeight: 700, fontSize: 14, marginLeft: 8 }}>{tone === "ร้าย" ? "ระวัง" : tone}</span>;
 }
 
 function CardShot({ c }: { c: ExportCard }) {
