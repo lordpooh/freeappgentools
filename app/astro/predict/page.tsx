@@ -185,7 +185,7 @@ function ItemCardView({ item, defaultOpen = false }: { item: Item; defaultOpen?:
         <Chevron />
       </summary>
 
-      {(rows.length > 0 || b.notes.length > 0) && (
+      {(rows.length > 0 || b.notes.length > 0 || !!item.friends?.length) && (
         <div className="mt-3 flex flex-col gap-3 border-t border-neutral-100 pt-3 dark:border-neutral-800">
           {rows.map((g) => (
             <div key={g.key}>
@@ -200,6 +200,19 @@ function ItemCardView({ item, defaultOpen = false }: { item: Item; defaultOpen?:
               </ul>
             </div>
           ))}
+          {!!item.friends?.length && (
+            <div>
+              <div className="mb-1 flex items-center gap-1.5 text-sm font-bold text-violet-700 dark:text-violet-300">
+                <span className="inline-block h-2 w-2 rounded-full bg-violet-500" />
+                คู่มิตร
+              </div>
+              <ul className="space-y-1 pl-3.5 text-sm leading-relaxed text-neutral-800 dark:text-neutral-200">
+                {item.friends.map((l, i) => (
+                  <li key={i} className="list-disc">{l}</li>
+                ))}
+              </ul>
+            </div>
+          )}
           {b.notes.length > 0 && (
             <ul className="space-y-1 pl-3.5 text-xs leading-relaxed text-neutral-500">
               {b.notes.map((l, i) => (
@@ -371,6 +384,7 @@ export default async function PredictPage({ searchParams }: Props) {
     const b = bucketize(it);
     const lines: string[] = [];
     for (const g of GROUPS) for (const l of b[g.key] as string[]) lines.push(`${g.label}: ${l}`);
+    for (const l of it.friends ?? []) lines.push(`คู่มิตร: ${l}`);
     return lines;
   };
   const summaryItems: Item[] = reading ? reading.summary.map((it) => retitle(it, isCurrentMonth)) : [];
