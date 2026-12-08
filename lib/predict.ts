@@ -44,6 +44,44 @@ const NIJ: string[][] = [["7"], ["N"], ["P"], ["3"], ["B"], ["6"], ["1"], ["2"],
 const FRIEND_PAIRS = [["1", "5"], ["2", "4"], ["6", "3"], ["7", "8"]]; // คู่มิตร
 const ENEMY_PAIRS = [["1", "3"], ["2", "5"], ["4", "8"], ["6", "7"]]; // คู่ศัตรู
 
+// คู่มิตร-คู่ศัตรูของเกตุและดาวชั้นนอก (จากเอกสารที่ผู้ใช้ให้มา) : รหัสดาวคู่ -> ความหมาย
+type OuterRel = { role: string; principle: string; friends: Record<string, string>; enemies: Record<string, string> };
+const OUTER_REL: Record<string, OuterRel> = {
+  "9": {
+    role: "ตัวขยายพลังงาน วิญญาณ สิ่งศักดิ์สิทธิ์",
+    principle: "เกตุเป็นตัวขยาย ไม่มีคู่ศัตรูแท้จริง: อยู่กับศุภเคราะห์ (พฤหัสบดี ศุกร์) ส่งเสริมโชคลาภและสิ่งศักดิ์สิทธิ์ อยู่กับบาปเคราะห์ (อังคาร เสาร์ ราหู) เรื่องร้ายเกิดแบบคาดไม่ถึงหรือหาสาเหตุไม่เจอ",
+    friends: { "5": "ปัญญาญาณ แคล้วคลาด", "6": "โชคลาภและสิ่งศักดิ์สิทธิ์", "0": "ลางสังหรณ์ โหราศาสตร์", N: "สมาธิ จิตวิญญาณ" },
+    enemies: { "3": "อุบัติเหตุเฉียบพลัน", "8": "ลุ่มหลง วุ่นวาย ถูกหลอก", "7": "ความทุกข์เรื้อรังหาสาเหตุยาก" },
+  },
+  "0": {
+    role: "ปฏิวัติ ฉับพลัน นวัตกรรม อิสระ",
+    principle: "มฤตยูไม่ถูกกับความมั่นคง: ต้องการความเปลี่ยนแปลงและอิสระ จึงมักขัดกับดาวที่ยึดกรอบเดิม ความมั่นคง หรืออารมณ์ผูกพัน",
+    friends: { "4": "อัจฉริยะ นักประดิษฐ์", "5": "ปฏิรูปความรู้ ปรัชญา", "8": "กล้าได้กล้าเสีย ธุรกิจล้ำยุค" },
+    enemies: { "1": "แตกหักเรื่องยศ/ตำแหน่ง", "2": "อารมณ์แปรปรวน บ้านแตก", "3": "อุบัติเหตุรุนแรง ผ่าตัด", "6": "รักร้าง การเงินผันผวน", "7": "ของเก่าปะทะของใหม่ กดดันหนัก" },
+  },
+  N: {
+    role: "ความฝัน ศิลปะ มายา จิตวิญญาณ",
+    principle: "เนปจูนไม่ถูกกับตรรกะและความจริง: เจอดาวที่ต้องการความชัดเจนจะสับสน เจอราหูจะส่งเสริมการหลอกลวงหรือเสพติด",
+    friends: { "2": "เมตตา อ่อนโยน ลางสังหรณ์", "5": "อุดมคติ ศาสนา การกุศล", "6": "โรแมนติก ศิลปะ ดนตรี" },
+    enemies: { "1": "ขาดความมั่นใจ หลงตัวเอง", "4": "สับสน โกหก สื่อสารพลาด", "7": "ฝันสลาย ซึมเศร้า กดดัน", "8": "มายาซ้อนมายา ถูกต้มตุ๋น/อบายมุข" },
+  },
+  P: {
+    role: "อำนาจลึก การทำลายเพื่อสร้างใหม่",
+    principle: "พลูโตคือความสุดโต่ง: ให้คุณมหาศาลเมื่ออยู่กับดาวที่รับแรงกดดันได้ แต่กับดาวอ่อนไหวหรือรักสงบจะเป็นความกดดัน การครอบงำ หรือการสูญเสียเพื่อเริ่มใหม่",
+    friends: { "3": "พลังมหาศาล เด็ดขาด", "5": "บารมี ความมั่งคั่งระดับใหญ่", "7": "อึด ทน สร้างโครงสร้างยั่งยืน" },
+    enemies: { "1": "ชิงอำนาจ ถูกบีบคั้น", "2": "บาดแผลทางใจ ควบคุมอารมณ์", "6": "รักแรงเกลียดแรง หึงหวงรุนแรง" },
+  },
+};
+
+// มุมสัมพันธ์ตามองศาจริง : orb = ค่าคลาดเคลื่อนที่ยอมรับ (องศา) เอกสารไม่ได้กำหนดไว้ ปรับได้
+const ASPECTS = [
+  { name: "กุม", deg: 0, orb: 6 },
+  { name: "โยค", deg: 60, orb: 6 },
+  { name: "ฉาก", deg: 90, orb: 6 },
+  { name: "ตรีโกณ", deg: 120, orb: 6 },
+  { name: "เล็ง", deg: 180, orb: 6 },
+] as const;
+
 /** ภพ ๑๒ (ระบบพลูหลวง) ; dusthana = ภพทุสถานะ (อริ มรณะ วินาศนะ) */
 export const HOUSES = [
   { name: "ลัคนา", theme: "ตัวตน รูปร่าง นิสัยใจคอ และเป็นภพที่ใช้พยากรณ์ทุกเรื่องที่เข้ามาสู่เจ้าชะตา", dusthana: false },
@@ -262,6 +300,43 @@ function judge(aNature: "ศุภ" | "บาป", targetNature: "ศุภ" | "
   }
 }
 
+
+type PairRel = { kind: "มิตร" | "ศัตรู"; meaning: string; outer: string };
+/** ความสัมพันธ์ของคู่ดาวที่มีเกตุ/มฤตยู/เนปจูน/พลูโตร่วมอยู่ ; null = เอกสารไม่ได้ระบุ */
+function outerRelation(a: string, b: string): PairRel | null {
+  for (const [outer, other] of [[a, b], [b, a]]) {
+    const r = OUTER_REL[outer];
+    if (!r) continue;
+    if (r.friends[other]) return { kind: "มิตร", meaning: r.friends[other], outer };
+    if (r.enemies[other]) return { kind: "ศัตรู", meaning: r.enemies[other], outer };
+  }
+  return null;
+}
+
+function aspectOf(lonA: number, lonB: number) {
+  const raw = Math.abs(lonA - lonB) % 360;
+  const sep = raw > 180 ? 360 - raw : raw;
+  const a = ASPECTS.find((x) => Math.abs(sep - x.deg) <= x.orb);
+  return a ? { name: a.name, off: Math.abs(sep - a.deg) } : null;
+}
+
+/** ตัดสินคู่ดาวร่วมกับมุม : a, b = รหัสดาว */
+function judgePair(a: string, b: string, rel: PairRel, asp: (typeof ASPECTS)[number]["name"]): { tone: Tone; text: string } {
+  const friend = rel.kind === "มิตร";
+  const m = rel.meaning;
+  if (asp === "ตรีโกณ" || asp === "โยค")
+    return friend ? { tone: "ดี", text: `คู่มิตรทำมุมดี ส่งเสริมเรื่อง${m}` } : { tone: "ผสม", text: `คู่ศัตรูแต่ทำมุมดี ความรุนแรงลดลงและเปลี่ยนเป็นแรงผลักดัน (เรื่องที่ต้องคุม: ${m})` };
+  // เกตุกุม/เล็ง : ขยายผลของดาวคู่
+  if (rel.outer === "9" && asp !== "ฉาก")
+    return friend ? { tone: "ดี", text: `เกตุขยายพลังด้านดี: ${m}` } : { tone: "ร้าย", text: `เกตุขยายโทษแบบคาดไม่ถึง: ${m}` };
+  if (!friend) return { tone: "ร้าย", text: `คู่ศัตรูทำมุมเสีย ระวัง${m}` };
+  if (asp === "กุม") {
+    const partner = a === rel.outer ? b : a;
+    return natureOf(partner) === "บาป" ? { tone: "ผสม", text: `คู่มิตรแต่กุมกับบาปเคราะห์ ได้เรื่อง${m} แต่อาจสุดโต่งจนให้โทษ` } : { tone: "ดี", text: `คู่มิตรกุมกัน ส่งเสริมเรื่อง${m}` };
+  }
+  return { tone: "ผสม", text: `คู่มิตรแต่ทำมุมเสีย เรื่อง${m}อาจกลายเป็นโทษแบบสุดโต่ง` };
+}
+
 function weekdayCode(date: string, time: string, nightRule: boolean) {
   const [y, m, d] = date.split("-").map(Number);
   const t = new Date(0);
@@ -446,6 +521,32 @@ export function buildReading(natal: ChartResult, now: ChartResult, hasTime: bool
   if (angleItems.length)
     sections.push({ id: "angles", title: "มุมให้คุณ-ให้โทษในดวงกำเนิด", note: "ตามกฎมุมของพลูหลวง (กุม ตรีโกณ โยค เล็ง จตุโกณ ปลายหอก ก้ามปู)", items: angleItems });
 
+  // ---------- คู่มิตร-คู่ศัตรูของเกตุและดาวชั้นนอกในดวงกำเนิด ----------
+  const pairItems: Item[] = [];
+  CODES.forEach((a, i) => {
+    for (const b of CODES.slice(i + 1)) {
+      const rel = outerRelation(a, b);
+      if (!rel) continue;
+      const asp = aspectOf(natal.planets[a].longitude, natal.planets[b].longitude);
+      if (!asp) continue;
+      const j = judgePair(a, b, rel, asp.name);
+      const other = a === rel.outer ? b : a;
+      pairItems.push({
+        head: `${nameOf(rel.outer)} ${asp.name} ${nameOf(other)} · คู่${rel.kind}`,
+        text: j.text,
+        tone: j.tone,
+        sub: [`คลาดจากมุมสนิท ${asp.off.toFixed(1)}°`, `${nameOf(rel.outer)} (${OUTER_REL[rel.outer].role}): ${OUTER_REL[rel.outer].principle}`],
+      });
+    }
+  });
+  if (pairItems.length)
+    sections.push({
+      id: "outer-pairs",
+      title: "คู่มิตร-คู่ศัตรู: เกตุ มฤตยู เนปจูน พลูโต",
+      note: "ดูมุมตามองศาจริง (กุม โยค ฉาก ตรีโกณ เล็ง) จึงอาจต่างจากหัวข้อมุมที่นับตามราศี",
+      items: pairItems,
+    });
+
   // ---------- ๔. ดาวเสวยอายุ-เสวยแทรก ----------
   const age = completedAge(bDate, nDate);
   const n = Math.max(1, age);
@@ -459,14 +560,7 @@ export function buildReading(natal: ChartResult, now: ChartResult, hasTime: bool
       const dg = dignity(c, s);
       return `${nameOf(c)} (${natureOf(c)}เคราะห์) อยู่ราศี${signName(s)}${hasTime ? ` ภพ${HOUSES[hOf(s) - 1].name}` : ""}${dg ? ` · ${dg}` : ""}`;
     };
-    let tone: Tone;
-    let rel: string;
-    if (ruler === sub) { tone = dignityTone(dignity(ruler, signIdx(natal, ruler))); rel = "ดาวเสวยอายุและเสวยแทรกเป็นดวงเดียวกัน ผลเด่นชัดตามดาวนั้น"; }
-    else if (isPair(ENEMY_PAIRS, ruler, sub)) { tone = "ร้าย"; rel = "ดาวเสวยอายุและเสวยแทรกเป็นคู่ศัตรูกัน ปีนี้มีแนวโน้มขัดแย้งหรือเจออุปสรรค"; }
-    else if (isPair(FRIEND_PAIRS, ruler, sub)) { tone = "ดี"; rel = "ดาวเสวยอายุและเสวยแทรกเป็นคู่มิตรกัน ส่งเสริมกัน"; }
-    else if (natureOf(ruler) === "ศุภ" && natureOf(sub) === "ศุภ") { tone = "ดี"; rel = "ทั้งคู่เป็นศุภเคราะห์ ให้คุณ"; }
-    else if (natureOf(ruler) === "บาป" && natureOf(sub) === "บาป") { tone = "ร้าย"; rel = "ทั้งคู่เป็นบาปเคราะห์ ต้องอดทนและระมัดระวัง"; }
-    else { tone = "ผสม"; rel = "ศุภเคราะห์กับบาปเคราะห์ ผลปนกัน"; }
+    const { tone, rel } = dasaRelation(ruler, sub, natal);
     dasaHead = `${desc(ruler)} · เสวยแทรก ${desc(sub)}`;
     dasaRel = rel;
     dasaTone = tone;
@@ -543,6 +637,16 @@ export function buildReading(natal: ChartResult, now: ChartResult, hasTime: bool
         const j = judge(nat, t.nature, ang);
         hits.push({ planet: c, target: t.key, label: `${nameOf(c)}จร ${ANGLE_LABEL[ang]} ${t.label}`, tone: j.tone, text: j.text });
         sub.push(`[${j.tone}] ${nameOf(c)}จร ${ANGLE_LABEL[ang]} ${t.label}: ${j.text}`);
+      }
+    }
+    if (withAngles) {
+      for (const b of CODES) {
+        const rel = outerRelation(c, b);
+        if (!rel) continue;
+        const asp = aspectOf(now.planets[c].longitude, natal.planets[b].longitude);
+        if (!asp) continue;
+        const j = judgePair(c, b, rel, asp.name);
+        sub.push(`[${j.tone}] ${nameOf(c)}จร ${asp.name} ${nameOf(b)}กำเนิด (คู่${rel.kind}): ${j.text}`);
       }
     }
     return { head: `${nameOf(c)}จร · ราศี${signName(s)}`, text, tone, sub };
@@ -923,6 +1027,8 @@ function dasaRelation(ruler: string, sub: string, natal: ChartResult): { tone: T
   if (ruler === sub) return { tone: dignityTone(dignity(ruler, signIdx(natal, ruler))), rel: "ดาวเสวยอายุและเสวยแทรกเป็นดวงเดียวกัน ผลเด่นชัดตามดาวนั้น" };
   if (isPair(ENEMY_PAIRS, ruler, sub)) return { tone: "ร้าย", rel: "ดาวเสวยอายุและเสวยแทรกเป็นคู่ศัตรูกัน มีแนวโน้มขัดแย้งหรือเจออุปสรรค" };
   if (isPair(FRIEND_PAIRS, ruler, sub)) return { tone: "ดี", rel: "ดาวเสวยอายุและเสวยแทรกเป็นคู่มิตรกัน ส่งเสริมกัน" };
+  const outer = outerRelation(ruler, sub);
+  if (outer) return { tone: outer.kind === "มิตร" ? "ดี" : "ร้าย", rel: `ดาวเสวยอายุและเสวยแทรกเป็นคู่${outer.kind}กัน (${outer.meaning})` };
   if (natureOf(ruler) === "ศุภ" && natureOf(sub) === "ศุภ") return { tone: "ดี", rel: "ทั้งคู่เป็นศุภเคราะห์ ให้คุณ" };
   if (natureOf(ruler) === "บาป" && natureOf(sub) === "บาป") return { tone: "ร้าย", rel: "ทั้งคู่เป็นบาปเคราะห์ ต้องอดทนและระมัดระวัง" };
   return { tone: "ผสม", rel: "ศุภเคราะห์กับบาปเคราะห์ ผลปนกัน" };
