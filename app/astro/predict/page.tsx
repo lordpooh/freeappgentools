@@ -241,6 +241,22 @@ function DetailCardView({ item }: { item: Item }) {
         </div>
         <Chevron />
       </summary>
+      {[
+        { label: "ผลดี", lines: item.good, cls: "text-emerald-700 dark:text-emerald-300" },
+        { label: "ผลร้าย", lines: item.bad, cls: "text-red-700 dark:text-red-300" },
+      ].map(
+        (g) =>
+          !!g.lines?.length && (
+            <div key={g.label} className="mt-2.5 border-t border-neutral-100 pt-2.5 dark:border-neutral-800">
+              <div className={`mb-1 text-sm font-bold ${g.cls}`}>{g.label}</div>
+              <ul className="space-y-1 pl-3.5 text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
+                {g.lines.map((l, i) => (
+                  <li key={i} className="list-disc">{l}</li>
+                ))}
+              </ul>
+            </div>
+          )
+      )}
       {item.sub && item.sub.length > 0 && (
         <div className="mt-2.5 border-t border-neutral-100 pt-2.5 dark:border-neutral-800">
           <ul className="space-y-1.5 pl-3.5 text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
@@ -402,7 +418,7 @@ export default async function PredictPage({ searchParams }: Props) {
       ...reading.sections.map((sec) => ({
         title: sec.title,
         note: sec.note,
-        items: sec.items.map((it) => ({ head: it.head, text: it.text && plainHeader(it.text), tone: it.tone, lines: (it.sub ?? []).map((t) => plainLine(t).text) })),
+        items: sec.items.map((it) => ({ head: it.head, text: it.text && plainHeader(it.text), tone: it.tone, lines: [...(it.good ?? []).map((l) => `ผลดี: ${l}`), ...(it.bad ?? []).map((l) => `ผลร้าย: ${l}`), ...(it.sub ?? []).map((t) => plainLine(t).text)] })),
       })),
     ]
     : [];

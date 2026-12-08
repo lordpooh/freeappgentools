@@ -5,7 +5,7 @@
 import { THAI_ZODIACS, isRetrograde, type ChartResult, type DayPos } from "./thai-astro";
 
 export type Tone = "ดี" | "ร้าย" | "ผสม" | "กลาง";
-export type Item = { head?: string; text: string; tone?: Tone; sub?: string[] };
+export type Item = { head?: string; text: string; tone?: Tone; sub?: string[]; friends?: string[]; good?: string[]; bad?: string[] };
 export type Section = { id: string; title: string; note?: string; items: Item[] };
 export type Reading = { hasTime: boolean; summary: Item[]; sections: Section[] };
 export type Gender = "m" | "f" | undefined;
@@ -337,6 +337,68 @@ function judgePair(a: string, b: string, rel: PairRel, asp: (typeof ASPECTS)[num
   return { tone: "ผสม", text: `คู่มิตรแต่ทำมุมเสีย เรื่อง${m}อาจกลายเป็นโทษแบบสุดโต่ง` };
 }
 
+// ผลดี / ผลร้าย / แนวงาน ของแต่ละดาว (แก้ถ้อยคำได้)
+const PLANET_SIDES: Record<string, { good: string[]; bad: string[]; work: string }> = {
+  "1": { good: ["มีเกียรติ มีหน้ามีตา", "เป็นผู้นำ", "ผู้ใหญ่ยอมรับ"], bad: ["ถือตัว", "ใจร้อนเรื่องศักดิ์ศรี", "ขัดกับหัวหน้า"], work: "งานบริหาร ราชการ" },
+  "2": { good: ["อ่อนโยน มีเมตตา", "เข้ากับคนง่าย", "มีเสน่ห์"], bad: ["อารมณ์อ่อนไหว", "ลังเล", "โยกย้ายไม่นิ่ง"], work: "งานบริการ งานเดินทาง" },
+  "3": { good: ["กล้าตัดสินใจ", "ขยัน", "ลงมือไว"], bad: ["ใจร้อน", "ทะเลาะวิวาท", "อุบัติเหตุ บาดเจ็บ"], work: "งานช่าง ทหาร งานลุย" },
+  "4": { good: ["พูดเก่ง เจรจาดี", "เรียนรู้ไว", "ปรับตัวง่าย"], bad: ["ใจรวนเร", "เปลี่ยนความคิดบ่อย", "พูดหรือเอกสารผิดพลาด"], work: "สื่อสาร งานเขียน เจรจา การตลาด" },
+  "5": { good: ["มีปัญญา", "ผู้ใหญ่เมตตา", "อุดมสมบูรณ์"], bad: ["ยึดหลักการมากไป", "มองโลกดีเกินจริง"], work: "ครู ที่ปรึกษา วิชาการ" },
+  "6": { good: ["มีเสน่ห์ มีรสนิยม", "สมหวังเรื่องรัก", "มีโภคทรัพย์"], bad: ["ฟุ่มเฟือย", "หลงความสบาย", "เรื่องรักวุ่นวาย"], work: "ศิลปะ ความงาม ออกแบบ บันเทิง" },
+  "7": { good: ["อดทน", "รับงานหนักได้", "สร้างฐานระยะยาว"], bad: ["ล่าช้า อุปสรรค", "เครียด ทุกข์ใจ", "พลัดพราก เจ็บไข้"], work: "ก่อสร้าง ที่ดิน งานระยะยาว" },
+  "8": { good: ["กล้าเสี่ยง", "ถนัดกับต่างชาติ", "พลิกแพลงเก่ง"], bad: ["ลุ่มหลงมัวเมา", "ถูกหลอกหรือใส่ร้าย", "อบายมุข"], work: "ต่างประเทศ ธุรกิจเสี่ยง" },
+  "9": { good: ["มีสัมผัสพิเศษ", "สิ่งศักดิ์สิทธิ์คุ้มครอง"], bad: ["เรื่องร้ายคาดไม่ถึง", "ปัญหาหาสาเหตุยาก"], work: "ของเก่า ศาสนา โหราศาสตร์" },
+  "0": { good: ["คิดใหม่ ไม่เหมือนใคร", "รักอิสระ", "โอกาสจากต่างแดน"], bad: ["เปลี่ยนแปลงกะทันหัน", "ไม่มั่นคง", "แตกหักง่าย"], work: "เทคโนโลยี นวัตกรรม ต่างแดน" },
+  N: { good: ["จินตนาการดี", "เข้าถึงฝูงชน", "มีลางสังหรณ์"], bad: ["คลุมเครือ สับสน", "ถูกหลอก", "เสพติดหรือหลงมายา"], work: "สื่อ โฆษณา มหรสพ งานเกี่ยวกับน้ำหรือเคมี" },
+  P: { good: ["เอาจริง เด็ดขาด", "สะสมเก่ง", "ฟื้นตัวและสร้างใหม่ได้"], bad: ["แรงกดดัน การครอบงำ", "สูญเสีย พลัดพราก", "สุดโต่ง"], work: "แพทย์ วิจัย โบราณคดี" },
+};
+
+/** บอกว่าในดวงนี้ ผลด้านไหนของดาวมีโอกาสแสดงมากกว่า */
+function leanOf(dg: Dignity | null, inDusthana: boolean) {
+  const strong = dg === "เกษตร" || dg === "อุจจ์";
+  const weak = dg === "ประ" || dg === "นิจ" || inDusthana;
+  if (strong && !weak) return "ดวงนี้: ผลดีเด่นกว่า (ดาวได้ตำแหน่ง)";
+  if (weak && !strong) return "ดวงนี้: ผลร้ายมีโอกาสแสดงมากกว่า (ดาวเสียตำแหน่งหรือตกภพทุสถานะ)";
+  return "ดวงนี้: มีได้ทั้งผลดีและผลร้าย ให้ดูมุมกับดาวอื่นประกอบ";
+}
+
+/** อ่านดาวตั้งแต่ ๒ ดวงที่อยู่ราศีเดียวกัน ; house = 0 เมื่อไม่ทราบเวลาเกิด */
+function groupReading(cs: string[], sign: number, house: number, gender: Gender): Item {
+  const friends: string[] = [];
+  const enemies: string[] = [];
+  cs.forEach((a, i) => {
+    for (const b of cs.slice(i + 1)) {
+      const pair = `${nameOf(a)}-${nameOf(b)}`;
+      const outer = outerRelation(a, b);
+      if (isPair(FRIEND_PAIRS, a, b)) friends.push(`${pair} (${FRIEND_MEANING[[a, b].sort().join("")]})`);
+      else if (isPair(ENEMY_PAIRS, a, b)) enemies.push(pair);
+      else if (outer) (outer.kind === "มิตร" ? friends : enemies).push(`${pair} (${outer.meaning})`);
+    }
+  });
+  const evil = cs.filter((c) => natureOf(c) === "บาป").length;
+  const tone: Tone = evil === 0 && !enemies.length ? "ดี" : evil === cs.length && !friends.length ? "ร้าย" : "ผสม";
+  const text =
+    evil === 0 ? "ศุภเคราะห์อยู่ด้วยกัน ให้คุณ" : evil === cs.length ? "บาปเคราะห์อยู่ด้วยกัน ต้องระวัง แต่เบากว่าบาปเคราะห์เบียนศุภเคราะห์" : "ศุภเคราะห์กับบาปเคราะห์อยู่ด้วยกัน ผลปนกัน";
+
+  const sub: string[] = [];
+  if (house) sub.push(`เรื่องที่กลุ่มดาวนี้ส่งผล: ${houseTheme(house, gender)}`);
+  if (house === 10) sub.push(`แนวงานที่เกี่ยวข้อง: ${cs.map((c) => PLANET_SIDES[c].work).join(" · ")}`);
+  sub.push(friends.length ? `คู่มิตรในกลุ่ม: ${friends.join(" · ")}` : "ไม่มีคู่มิตรในกลุ่ม");
+  if (enemies.length) sub.push(`คู่ศัตรูในกลุ่ม: ${enemies.join(" · ")}`);
+  for (const c of cs) {
+    const dg = dignity(c, sign);
+    if (dg) sub.push(`${nameOf(c)}${DIGNITY_TEXT[dg]}`);
+  }
+  return {
+    head: `${cs.map(nameOf).join(" + ")} · ราศี${signName(sign)}${house ? ` · ภพ ${house} ${HOUSES[house - 1].name}` : ""}`,
+    text,
+    tone,
+    good: cs.map((c) => `${nameOf(c)}: ${PLANET_SIDES[c].good.join(" · ")}`),
+    bad: cs.map((c) => `${nameOf(c)}: ${PLANET_SIDES[c].bad.join(" · ")}`),
+    sub,
+  };
+}
+
 function weekdayCode(date: string, time: string, nightRule: boolean) {
   const [y, m, d] = date.split("-").map(Number);
   const t = new Date(0);
@@ -459,7 +521,9 @@ export function buildReading(natal: ChartResult, now: ChartResult, hasTime: bool
       head: `${nameOf(c)} · ราศี${signName(s)}${hasTime ? ` · ภพ ${h} ${HOUSES[h - 1].name}` : ""}${dg ? ` · ${dg}` : ""}`,
       text: dg ? DIGNITY_TEXT[dg] : "ไม่ได้อยู่ในตำแหน่งเกษตร/ประ/อุจจ์/นิจ",
       tone: dignityTone(dg),
-      sub,
+      good: PLANET_SIDES[c].good,
+      bad: PLANET_SIDES[c].bad,
+      sub: [leanOf(dg, hasTime && HOUSES[h - 1].dusthana), ...sub],
     });
   }
   sections.push({
@@ -520,6 +584,13 @@ export function buildReading(natal: ChartResult, now: ChartResult, hasTime: bool
   }
   if (angleItems.length)
     sections.push({ id: "angles", title: "มุมให้คุณ-ให้โทษในดวงกำเนิด", note: "ตามกฎมุมของพลูหลวง (กุม ตรีโกณ โยค เล็ง จตุโกณ ปลายหอก ก้ามปู)", items: angleItems });
+
+  // ---------- กลุ่มดาวที่อยู่ด้วยกัน ----------
+  const groupItems = Array.from(bySign)
+    .filter(([, cs]) => cs.length >= 2)
+    .map(([s, cs]) => groupReading(cs, s, hOf(s), gender));
+  if (groupItems.length)
+    sections.push({ id: "groups", title: "กลุ่มดาวที่อยู่ด้วยกัน", note: "ดาวตั้งแต่ ๒ ดวงขึ้นไปในราศีเดียวกันของดวงกำเนิด", items: groupItems });
 
   // ---------- คู่มิตร-คู่ศัตรูของเกตุและดาวชั้นนอกในดวงกำเนิด ----------
   const pairItems: Item[] = [];
@@ -994,6 +1065,39 @@ const SLOW_CODES = ["5", "7", "8", "9", "0", "N", "P"];
 
 type Target = { key: string; label: string; sign: number; nature: "ศุภ" | "บาป" | null };
 
+// ความหมายของคู่มิตรดั้งเดิม (แก้ถ้อยคำได้) ; คู่ของดาวชั้นนอกใช้ความหมายใน OUTER_REL
+const FRIEND_MEANING: Record<string, string> = {
+  "15": "ผู้ใหญ่อุปถัมภ์ เกียรติยศและปัญญา",
+  "24": "การพูดจานุ่มนวล เข้าใจความรู้สึกกัน",
+  "36": "ความกระตือรือร้นเรื่องความรักและศิลปะ",
+  "78": "ความอดทน กล้าสู้งานยาก",
+};
+
+/** อธิบายคู่มิตรระหว่างดาวจร c (เข้าราศี sign) กับดาวกำเนิด */
+function friendNotes(c: string, sign: number, natal: ChartResult, hasTime: boolean): string[] {
+  const lord = hasTime ? KASET[THAI_ZODIACS.indexOf(natal.lagna.zodiac)].find((x) => x !== "B") : undefined;
+  const out: string[] = [];
+  for (const b of CODES) {
+    const outer = outerRelation(c, b);
+    const classic = isPair(FRIEND_PAIRS, c, b);
+    if (!classic && outer?.kind !== "มิตร") continue;
+    const ang = angleOf(sign, signIdx(natal, b));
+    const asp = ang === "กุม" || ang === "ตรีโกณ" || ang === "เล็ง" ? ang : ang === "จตุโกณ" ? "ฉาก" : ang === "โยคหน้า" || ang === "โยคหลัง" ? "โยค" : null;
+    // แสดงเมื่อดาวคู่เป็นจุดที่การ์ดพูดถึง (อาทิตย์ จันทร์ เจ้าเรือนลัคน์) หรือมีมุมถึงกัน
+    if (!asp && b !== "1" && b !== "2" && b !== lord) continue;
+    const head = `${nameOf(c)}จรกับ${nameOf(b)}กำเนิดเป็นคู่มิตร (${ANGLE_LABEL[ang]})`;
+    if (outer) {
+      out.push(asp ? `${head}: ${judgePair(c, b, outer, asp).text}` : `${head}: ช่วยประคองเรื่อง${outer.meaning}`);
+      continue;
+    }
+    const meaning = FRIEND_MEANING[[c, b].sort().join("")];
+    const tone = judge(natureOf(c), natureOf(b), ang).tone;
+    const effect = tone === "ดี" ? "ยิ่งส่งเสริมกัน" : tone === "ร้าย" ? "แรงกดดันน่าจะเบาลง ใช้จุดนี้ช่วยได้" : "มีทั้งดีและเสีย แต่ความเป็นมิตรช่วยประคอง";
+    out.push(`${head}: ${effect} — เรื่อง${meaning}`);
+  }
+  return out;
+}
+
 function makeTargets(natal: ChartResult, hasTime: boolean) {
   const lagna = hasTime ? THAI_ZODIACS.indexOf(natal.lagna.zodiac) : -1;
   const lordC = hasTime ? KASET[lagna].find((x) => x !== "B") : undefined;
@@ -1138,6 +1242,7 @@ export function buildForecast(natal: ChartResult, days: DayPos[], hasTime: boole
           text: `${hasTime ? `ตรงกับภพ ${house} ${HOUSES[house - 1].name}: เรื่อง${houseTheme(house, gender)} · ` : ""}${tagSlow(c)} (วันที่คลาดได้ ±1 วัน)`,
           tone: toneOfHits(hs, keyTargets),
           sub,
+          friends: friendNotes(c, s1, natal, hasTime),
         },
       });
     }
