@@ -318,26 +318,40 @@ function buildSummary(
 ): { headline: string; points: SummaryPoint[] } {
   const t = TOPICS[topic];
   const nm = (c: DrawnCard) => `${c.card.name}${c.reversed ? " (กลับหัว)" : ""}`;
+  const plain = (s: string) => s.replace(/\s*\(เรื่อง[^)]*\)\s*$/, "");
   const last = cards[cards.length - 1];
   const points: SummaryPoint[] = [];
 
-  points.push({ label: "ผลลัพธ์", text: `${nm(last)} — ${last.meaning}` });
+  points.push({ label: "ผลลัพธ์", text: `${nm(last)} — ${plain(last.meaning)}` });
 
   if (kind === "four") {
-    points.push({ label: "ควรทำ", text: `${nm(cards[2])} — ${cards[2].meaning}` });
+    // ไพ่ใบที่ 3 = คำแนะนำ
+    const adv = cards[2];
+    const warn = adv.reversed || adv.tone === "ระวัง";
+    points.push({
+      label: warn ? "ข้อควรระวัง" : "ควรทำ",
+      text: `${nm(adv)} — ${plain(adv.meaning)}`,
+    });
   } else {
     points.push({
       label: "จุดสำคัญ",
       text: `เริ่มจาก ${nm(cards[0])} แต่ติดที่ ${nm(cards[1])}`,
     });
-   points.push({ label: "เป้าหมาย", text: `${nm(cards[4])} — ${cards[4].meaning}` });
+    points.push({
+      label: "เป้าหมาย",
+      text: `${nm(cards[4])} — ${plain(cards[4].meaning)}`,
+    });
   }
 
   const major = cards.filter((c) => c.card.arcana === "major").length;
   const rev = cards.filter((c) => c.reversed).length;
   const direct = cards.filter((c) => c.card.suit && t.suits.includes(c.card.suit)).length;
   const notes: string[] = [];
+
   if (direct >= 2) notes.push(`มีไพ่ชุดที่ตรงกับเรื่อง${t.label} ${direct} ใบ ถือเป็นประเด็นหลัก`);
+  else if (t.suits.length && direct === 0)
+    notes.push(`ไม่มีไพ่ชุดที่ตรงกับเรื่อง${t.label}โดยตรง ให้อ่านเป็นเรื่องความคิดและการตัดสินใจรอบ ๆ เรื่องนี้`);
+
   if (major >= Math.ceil(cards.length / 2)) notes.push("ไพ่เมเจอร์เยอะ เป็นจุดเปลี่ยนสำคัญ");
   else if (major === 0) notes.push("ไม่มีไพ่เมเจอร์ เป็นเรื่องใกล้ตัว แก้ได้ด้วยการลงมือทำ");
   if (rev > cards.length / 2) notes.push("ไพ่กลับหัวเกินครึ่ง พลังยังติดขัด");
