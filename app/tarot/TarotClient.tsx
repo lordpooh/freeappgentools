@@ -313,9 +313,8 @@ export default function TarotClient() {
     <main className="min-h-screen bg-slate-100 flex items-start justify-center p-4 font-sans">
       <style>{PRINT_CSS}</style>
       <div
-        className={`bg-white w-full rounded-2xl shadow-xl p-6 mt-4 ${
-          result ? "max-w-5xl" : "max-w-md"
-        }`}
+        className={`bg-white w-full rounded-2xl shadow-xl p-6 mt-4 ${result ? "max-w-5xl" : "max-w-md"
+          }`}
       >
         <Link href="/" className="text-xs text-slate-500 hover:text-indigo-600">
           ← กลับหน้าแรก
@@ -341,11 +340,10 @@ export default function TarotClient() {
                   type="button"
                   aria-pressed={topic === k}
                   onClick={() => setTopic(k)}
-                  className={`flex flex-col items-center gap-0.5 py-2 rounded-xl border text-[11px] font-semibold transition ${
-                    topic === k
+                  className={`flex flex-col items-center gap-0.5 py-2 rounded-xl border text-[11px] font-semibold transition ${topic === k
                       ? "border-indigo-500 bg-indigo-50 text-indigo-700"
                       : "border-slate-200 text-slate-600 hover:bg-slate-50"
-                  }`}
+                    }`}
                 >
                   <span className="text-lg leading-none">{TOPICS[k].emoji}</span>
                   {TOPICS[k].short}
@@ -364,11 +362,10 @@ export default function TarotClient() {
                   key={k}
                   type="button"
                   onClick={() => setKind(k)}
-                  className={`flex-1 py-2 text-xs font-semibold rounded-lg transition ${
-                    kind === k
+                  className={`flex-1 py-2 text-xs font-semibold rounded-lg transition ${kind === k
                       ? "bg-white text-indigo-600 shadow-sm"
                       : "text-slate-600 hover:text-slate-900"
-                  }`}
+                    }`}
                 >
                   {label}
                 </button>
@@ -706,9 +703,8 @@ export default function TarotClient() {
                   )}
 
                   <div
-                    className={`rounded-xl bg-indigo-50 border border-indigo-200/70 p-4 break-inside-avoid ${
-                      qReading ? "" : "md:col-span-2"
-                    }`}
+                    className={`rounded-xl bg-indigo-50 border border-indigo-200/70 p-4 break-inside-avoid ${qReading ? "" : "md:col-span-2"
+                      }`}
                   >
                     <div className="flex items-center justify-between mb-2">
                       <h3 className="text-sm font-bold text-indigo-800">
@@ -720,9 +716,15 @@ export default function TarotClient() {
                         {result.tone}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-700 leading-relaxed">
-                      {result.summary}
-                    </p>
+                    <p className="text-sm font-semibold text-slate-800 mb-2">{result.headline}</p>
+                    <dl className="space-y-1.5">
+                      {result.points.map((p) => (
+                        <div key={p.label} className="flex gap-2 text-xs leading-relaxed">
+                          <dt className="shrink-0 w-20 font-semibold text-indigo-700">{p.label}</dt>
+                          <dd className="text-slate-700">{p.text}</dd>
+                        </div>
+                      ))}
+                    </dl>
                   </div>
                 </div>
               )}

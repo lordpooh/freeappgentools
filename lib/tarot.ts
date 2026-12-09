@@ -30,6 +30,8 @@ export type DrawnCard = {
   topicNote: string; // คำอธิบายเฉพาะหัวข้อ (งาน/เงิน/เรียน/รัก/วันนี้)
 };
 
+export type SummaryPoint = { label: string; text: string };
+
 export type SpreadResult = {
   kind: SpreadKind;
   topic: Topic;
@@ -37,6 +39,8 @@ export type SpreadResult = {
   question?: string;
   cards: DrawnCard[];
   summary: string;
+  headline: string; 
+  points: SummaryPoint[];  
   tone: Tone;
 };
 
@@ -309,40 +313,37 @@ function overallTone(cards: DrawnCard[]): Tone {
   return avg > 0.25 ? "ดี" : avg < -0.25 ? "ระวัง" : "กลาง";
 }
 
-function buildSummary(kind: SpreadKind, cards: DrawnCard[], tone: Tone, topic: Topic): string {
+function buildSummary(
+  kind: SpreadKind, cards: DrawnCard[], tone: Tone, topic: Topic,
+): { headline: string; points: SummaryPoint[] } {
   const t = TOPICS[topic];
+  const nm = (c: DrawnCard) => `${c.card.name}${c.reversed ? " (กลับหัว)" : ""}`;
+  const last = cards[cards.length - 1];
+  const points: SummaryPoint[] = [];
+
+  points.push({ label: "ผลลัพธ์", text: `${nm(last)} — ${last.meaning}` });
+
+  if (kind === "four") {
+    points.push({ label: "ควรทำ", text: `${nm(cards[2])} — ${cards[2].meaning}` });
+  } else {
+    points.push({
+      label: "จุดสำคัญ",
+      text: `เริ่มจาก ${nm(cards[0])} แต่ติดที่ ${nm(cards[1])}`,
+    });
+   points.push({ label: "เป้าหมาย", text: `${nm(cards[4])} — ${cards[4].meaning}` });
+  }
+
   const major = cards.filter((c) => c.card.arcana === "major").length;
   const rev = cards.filter((c) => c.reversed).length;
   const direct = cards.filter((c) => c.card.suit && t.suits.includes(c.card.suit)).length;
-  const parts: string[] = [];
+  const notes: string[] = [];
+  if (direct >= 2) notes.push(`มีไพ่ชุดที่ตรงกับเรื่อง${t.label} ${direct} ใบ ถือเป็นประเด็นหลัก`);
+  if (major >= Math.ceil(cards.length / 2)) notes.push("ไพ่เมเจอร์เยอะ เป็นจุดเปลี่ยนสำคัญ");
+  else if (major === 0) notes.push("ไม่มีไพ่เมเจอร์ เป็นเรื่องใกล้ตัว แก้ได้ด้วยการลงมือทำ");
+  if (rev > cards.length / 2) notes.push("ไพ่กลับหัวเกินครึ่ง พลังยังติดขัด");
+  if (notes.length) points.push({ label: "ข้อสังเกต", text: notes.join(" · ") });
 
-  const last = cards[cards.length - 1];
-  parts.push(
-    `ปลายทางของ${t.label}คือ ${last.card.name}${last.reversed ? " (กลับหัว)" : ""}: ${last.meaning}`,
-  );
-
-  if (kind === "four") {
-    const advice = cards[2];
-    parts.push(`คำแนะนำหลักจาก ${advice.card.name}: ${advice.meaning}`);
-  } else {
-    const [now, block] = cards;
-    parts.push(`เรื่องนี้เริ่มจาก ${now.card.name} แต่มี ${block.card.name} เป็นตัวขวาง`);
-  }
-
-  if (direct >= 2) {
-    parts.push(`มีไพ่ชุดที่ตรงกับ${t.label}ถึง ${direct} ใบ แสดงว่าเป็นประเด็นหลักของคำถามนี้จริง ๆ`);
-  }
-  if (major >= Math.ceil(cards.length / 2)) {
-    parts.push("ไพ่เมเจอร์เยอะ แปลว่าเรื่องนี้มีน้ำหนักและเกี่ยวกับจุดเปลี่ยนสำคัญ");
-  } else if (major === 0) {
-    parts.push("ไม่มีไพ่เมเจอร์เลย เป็นเรื่องในชีวิตประจำวัน แก้ได้ด้วยการลงมือทำ");
-  }
-  if (rev > cards.length / 2) {
-    parts.push("ไพ่กลับหัวเกินครึ่ง พลังยังติดขัดหรือถูกกดไว้ภายใน");
-  }
-
-  parts.push(`โดยรวมโน้มไปทาง "${tone}": ${t.lens[tone]}`);
-  return parts.join(" · ");
+  return { headline: `โดยรวมโน้มไปทาง “${tone}” — ${t.lens[tone]}`, points };
 }
 
 /* ───────────── ฟังก์ชันหลัก ───────────── */
@@ -378,14 +379,16 @@ export function drawSpread(kind: SpreadKind, opts: DrawOptions = {}): SpreadResu
   });
 
   const tone = overallTone(cards);
+  const { headline, points } = buildSummary(kind, cards, tone, topic);
   return {
     kind,
     topic,
     title: `${spread.title} · ${TOPICS[topic].label}`,
     question,
     cards,
-    summary: buildSummary(kind, cards, tone, topic),
     tone,
+    headline, points,
+    summary: [headline, ...points.map((p) => `${p.label}: ${p.text}`)].join("\n"),
   };
 }
 
